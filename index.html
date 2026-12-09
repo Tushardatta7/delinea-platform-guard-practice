@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delinea Platform Guard — Exam Simulation</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#ffffff;--text:#1b1f24;--muted:#5f6b7a;--border:#dde2e8;
+  --accent:#4f46e5;--accent-soft:#eef0ff;--ok:#16794a;--ok-soft:#e6f6ee;--bad:#c62f2f;--bad-soft:#fdecec;
+  --warn:#9a6700;--warn-soft:#fff6db;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1216;--card:#171b21;--text:#e7eaee;--muted:#98a2ae;--border:#2a313a;
+  --accent:#8b85ff;--accent-soft:#23234a;--ok:#4cc38a;--ok-soft:#12301f;--bad:#ff6b6b;--bad-soft:#3a1818;
+  --warn:#e0b341;--warn-soft:#332810;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:28px 18px 60px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px}
+h1{font-size:1.55rem;margin:0 0 6px}
+h2{font-size:1.15rem;margin:22px 0 10px}
+.muted{color:var(--muted)}
+.btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;
+  padding:10px 18px;border-radius:10px;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
+.stat{border:1px solid var(--border);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:1.3rem}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:.92rem}
+.bar{height:8px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:20px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.chip{display:inline-block;font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.q{font-size:1.12rem;font-weight:600;margin:12px 0 6px}
+.hint{font-size:.88rem;color:var(--muted);margin-bottom:12px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;
+  border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .l{flex:0 0 28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.ok .l{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--bad-soft)}
+.opt.bad .l{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;font-weight:600}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}
+.fb.bad{background:var(--bad-soft);color:var(--bad)}
+.fb small{display:block;font-weight:400;color:var(--text);margin-top:4px}
+.actions{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
+.big{font-size:3rem;font-weight:800;margin:4px 0}
+.pass{color:var(--ok)}.fail{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+td,th{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}
+td.num{text-align:right;white-space:nowrap}
+.minibar{height:6px;background:var(--border);border-radius:99px;overflow:hidden;min-width:80px}
+.minibar i{display:block;height:100%}
+.miss{border:1px solid var(--border);border-radius:10px;padding:14px;margin:10px 0}
+.miss .q{font-size:1rem;margin-top:0}
+.miss div{font-size:.93rem;margin:3px 0}
+.yours{color:var(--bad)}.right{color:var(--ok)}
+.hidden{display:none}
+label.tog{display:flex;gap:8px;align-items:center;font-size:.95rem;margin:6px 0}
+kbd{font:600 .78rem ui-monospace,monospace;border:1px solid var(--border);border-radius:5px;padding:1px 5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <div id="home" class="card">
+    <span class="chip">Exam Simulation</span>
+    <h1 style="margin-top:10px">Delinea Platform Guard</h1>
+    <p class="muted">Choose an exam. Each attempt shuffles the options, so a question's correct answer moves to a different letter than last time.</p>
+    <div id="examList"></div>
+  </div>
+
+  <!-- START -->
+  <div id="start" class="card hidden">
+    <span class="chip">Exam Simulation</span>
+    <h1 style="margin-top:10px" id="sTitle"></h1>
+    <p class="muted">Each attempt shuffles the options, so a question's correct answer moves to a different letter than last time.</p>
+    <div class="stats">
+      <div class="stat"><span class="muted">Questions</span><b id="sCount">–</b></div>
+      <div class="stat"><span class="muted">Pass mark</span><b>70%</b></div>
+      <div class="stat"><span class="muted">Attempts</span><b id="sAttempts">0</b></div>
+      <div class="stat"><span class="muted">Best / Last</span><b id="sBest">–</b></div>
+    </div>
+    <label class="tog"><input type="checkbox" id="optShuffleQ" checked> Shuffle question order too</label>
+    <label class="tog"><input type="checkbox" id="optInstant" checked> Show the answer right after each question</label>
+    <p class="muted" style="font-size:.88rem">Keys: <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to pick, <kbd>Enter</kbd> to submit or go on.</p>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="btnStart">Start exam</button>
+      <button class="btn ghost" id="btnReset">Clear history</button>
+      <button class="btn ghost" id="btnBack">All exams</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" class="card hidden">
+    <div class="top"><span id="qPos" class="muted"></span><span id="qScore" class="muted"></span></div>
+    <div class="bar"><i id="qBar"></i></div>
+    <div class="row"><span class="chip" id="qTopic"></span><span class="chip warn hidden" id="qNote"></span></div>
+    <div class="q" id="qText"></div>
+    <div class="hint" id="qHint"></div>
+    <div id="qOpts"></div>
+    <div id="qFb"></div>
+    <div class="actions">
+      <button class="btn ghost" id="btnQuit">End exam</button>
+      <button class="btn" id="btnNext" disabled>Submit</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="card hidden">
+    <span class="chip">Result</span>
+    <div class="big" id="rPct"></div>
+    <div id="rVerdict" style="font-weight:700"></div>
+    <p class="muted" id="rDetail"></p>
+    <h2>By topic</h2>
+    <table id="rTopics"></table>
+    <h2 id="rMissH">Missed questions</h2>
+    <div id="rMiss"></div>
+    <div class="row" style="margin-top:20px">
+      <button class="btn" id="btnRetake">Retake with new shuffle</button>
+      <button class="btn ghost" id="btnHome">Exam home</button>
+      <button class="btn ghost" id="btnAll">All exams</button>
+    </div>
+  </div>
+
+  <p class="muted" style="font-size:.8rem;margin-top:18px;text-align:center">Answers are from general knowledge, not checked against the current Delinea documentation. Verify before the exam.</p>
+</div>
+
+<script>
+const EXAMS = [{"key": "visibility", "title": "Visibility", "short": "Visibility", "range": "Q1–24", "data": [{"n": 1, "q": "In Secret Server, who is able to create a shared folder?", "o": ["Only an existing folder's owner", "Any user who is currently signed in", "A user granted folder-management permission", "Every user in the organization, by default"], "c": [2], "note": "", "t": "Folders"}, {"n": 2, "q": "Which of the following are purposes of Folders in Secret Server? (Select TWO.)", "o": ["Applying permissions to many secrets at once", "Organizing secrets into logical groups", "Defining the fields each secret uses", "Running heartbeat checks on its secrets"], "c": [0, 1], "note": "", "t": "Folders"}, {"n": 3, "q": "What is the purpose of Secret Templates?", "o": ["To apply rotation and security settings to secrets in bulk", "To define the parameters and structure for different types of secrets", "To organize related secrets into logical containers", "To open an RDP or SSH session using a stored secret"], "c": [1], "note": "", "t": "Secret Templates"}, {"n": 4, "q": "What does setting an expiration on a Secret do?", "o": ["It requires the owner to renew it before reuse", "It blocks the Secret from being viewed after the date", "It deletes the Secret automatically when the date passes", "It flags the Secret for review or rotation after a set time"], "c": [3], "note": "", "t": "Secrets"}, {"n": 5, "q": "What can Continuous Identity Discovery (CID) find in cloud environments? (Select TWO.)", "o": ["Storage buckets", "Virtual machines", "Identities", "Groups"], "c": [2, 3], "note": "", "t": "CID"}, {"n": 6, "q": "Vaulting and rotation only cover accounts you've already found. Which gap does skipping Discovery leave open?", "o": ["No record of who used a given managed secret", "Passwords on managed accounts drifting out of sync with targets", "Local and service logins still sitting outside the vault", "Managed accounts going too long between password changes"], "c": [2], "note": "", "t": "Discovery"}, {"n": 7, "q": "What does Discovery need in order to scan your environment?", "o": ["A scanning engine that can reach the targets", "The targets added to a folder beforehand", "The target systems joined to the same domain first", "An agent installed on every target system"], "c": [0], "note": "", "t": "Discovery"}, {"n": 8, "q": "Why run Heartbeat on a schedule?", "o": ["To confirm regularly that vaulted credentials remain valid", "To re-check regularly that each secret still has an owner", "To verify on a schedule that folder permissions are correct", "To confirm on a schedule that no duplicate secrets exist"], "c": [0], "note": "", "t": "Heartbeat"}, {"n": 9, "q": "Remote Password Changing can automatically rotate a managed account's password on a schedule.", "o": ["True", "False"], "c": [0], "note": "", "t": "Rotation"}, {"n": 10, "q": "Why use Continuous Identity Discovery (CID)? (Select TWO.)", "o": ["To improve anomaly detection by correlating identities", "To find identities and accounts that aren't yet vaulted", "To rotate the passwords of discovered accounts", "To automatically enforce least privilege on every account"], "c": [0, 1], "note": "", "t": "CID"}, {"n": 11, "q": "A secret keeps its version history when it is moved to a different folder.", "o": ["True", "False"], "c": [0], "note": "", "t": "Folders"}, {"n": 12, "q": "A shared admin password gets used regularly but is never vaulted as a Secret. Which capability does the team give up?", "o": ["A schedule that rotates the password automatically", "A way to group it with other related credentials", "A check that the password still works on its target", "A record of who used that password, and when"], "c": [3], "note": "", "t": "Secrets"}, {"n": 13, "q": "When Remote Password Changing (RPC) rotates an account's password, what does the Platform record about each run? (Select TWO.)", "o": ["Which users currently have access to the secret", "The previous password, in case a rollback is needed", "Whether it succeeded or failed", "The date and time it ran"], "c": [2, 3], "note": "", "t": "Rotation"}, {"n": 14, "q": "What is the main purpose of a Heartbeat?", "o": ["To check the account belongs to the right group", "To confirm a stored credential still works", "To measure how quickly the target responds", "To confirm the stored password meets complexity rules"], "c": [1], "note": "", "t": "Heartbeat"}, {"n": 15, "q": "What does Continuous Identity Discovery (CID) do?", "o": ["Finds unvaulted identities across cloud and directory sources", "Scans on-premises networks for open ports and services", "Blocks sign-ins for the risky accounts it finds", "Automatically vaults every account it finds"], "c": [0], "note": "", "t": "CID"}, {"n": 16, "q": "Why create Secret Templates instead of defining each new secret's fields by hand?", "o": ["Their passwords are changed automatically on a schedule", "The same rotation settings are applied to them in bulk", "The secrets are grouped together so they're easy to find", "Secrets of that type come out consistent, no manual setup"], "c": [3], "note": "", "t": "Secret Templates"}, {"n": 17, "q": "Continuous Identity Discovery runs on an ongoing basis rather than as a single one-time scan.", "o": ["True", "False"], "c": [0], "note": "", "t": "CID"}, {"n": 18, "q": "What is the purpose of running a Discovery scan?", "o": ["To find accounts that have not been used recently", "To find which accounts share the same password", "To enforce password requirements on the accounts it finds", "To discover privileged accounts across the environment"], "c": [3], "note": "", "t": "Discovery"}, {"n": 19, "q": "Why is automated password rotation valuable?", "o": ["It removes the need to store passwords in the vault", "It ensures no two accounts ever share a password", "It shortens how long a leaked password remains usable", "It makes passwords immune to phishing attacks"], "c": [2], "note": "", "t": "Rotation"}, {"n": 20, "q": "What is an efficient way to apply the same password-rotation schedule to a whole folder of secrets?", "o": ["Folder permissions", "An Authentication Profile", "A Secret Policy", "A Secret Template"], "c": [2], "note": "", "t": "Rotation"}, {"n": 21, "q": "If a Heartbeat fails, what happens to the secret by default?", "o": ["Its owner is automatically notified to check it", "It is queued for an immediate retry", "It stays active but is flagged with a failed-heartbeat status", "The failure is only shown in the next status report"], "c": [2], "note": "", "t": "Heartbeat"}, {"n": 22, "q": "Why apply security settings through a Secret Policy instead of leaving them to each secret's owner?", "o": ["It keeps the secrets to one consistent standard", "It confirms each stored password still works", "It records who viewed each secret", "It groups related secrets together"], "c": [0], "note": "", "t": "Secret Policy"}, {"n": 23, "q": "Besides passwords, what else can a Secret store?", "o": ["Only passwords, nothing else", "Audit logs of who opened the vault", "SSH keys, files, licenses, and notes", "The last Discovery scan's results"], "c": [2], "note": "", "t": "Secrets"}, {"n": 24, "q": "What is a Secret Policy?", "o": ["Security settings applied to many secrets at once", "A record of who accessed a secret and when", "A container that groups secrets and shares permissions", "The field definitions for a type of secret"], "c": [0], "note": "", "t": "Secret Policy"}]}, {"key": "posture", "title": "Posture", "short": "Posture", "range": "Q26–50", "data": [{"n": 26, "q": "What does Privilege Control for Cloud Entitlements (PCCE) do?", "o": ["Rotates the access keys used by cloud identities", "Grants just-in-time elevated access when requested", "Recommends removing an identity's unused cloud permissions", "Vaults the credentials of cloud identities"], "c": [2], "note": "", "t": "PCCE"}, {"n": 27, "q": "In an event pipeline, what does a filter do?", "o": ["It decides which events the pipeline acts on", "It sorts matching events so higher-priority ones run first", "It merges matching events into a single combined event", "It deletes the events that don't match its conditions"], "c": [0], "note": "", "t": "Event Pipelines"}, {"n": 28, "q": "What problem is Privilege Control for Cloud Entitlements (PCCE) built to control?", "o": ["Stolen credentials being used to sign in", "Excess access rights that pile up over time", "Passwords that are never rotated", "Privileged accounts that were never vaulted"], "c": [1], "note": "", "t": "PCCE"}, {"n": 29, "q": "The Platform keeps an audit record of the actions users take in the system.", "o": ["True", "False"], "c": [0], "note": "", "t": "Auditing & Reports"}, {"n": 30, "q": "How does Platform Analytics identify threats?", "o": ["By scanning files for virus signatures", "By blocking traffic with firewall rules", "By matching known malware signatures", "By spotting unusual behavior patterns"], "c": [3], "note": "", "t": "Platform Analytics"}, {"n": 31, "q": "An event subscription sends a notification when a defined event occurs in Secret Server.", "o": ["True", "False"], "c": [0], "note": "", "t": "Event Subscriptions"}, {"n": 32, "q": "How does the Platform's audit log differ from a report?", "o": ["The log is for admins; the report is for end users", "The report captures every event; the log only samples", "The log is a one-time snapshot; a report updates live", "The log records raw events; a report summarizes them"], "c": [3], "note": "", "t": "Auditing & Reports"}, {"n": 33, "q": "How can you stop an event pipeline without losing it?", "o": ["Set the pipeline to read-only so it stops running", "Disable it - a disabled pipeline can be re-enabled later", "Move it into an inactive folder to pause it", "Delete it - it can be restored from a backup afterward"], "c": [1], "note": "", "t": "Event Pipelines"}, {"n": 34, "q": "Why would a team set up event subscriptions?", "o": ["To find out about an important event in time to act on it", "To have the event handled automatically, with no one stepping in", "To keep a durable record of the event for later review", "To prevent the risky action from occurring at all"], "c": [0], "note": "", "t": "Event Subscriptions"}, {"n": 35, "q": "What is an event pipeline built from?", "o": ["Triggers, filters, and tasks", "Filters, webhooks, and alerts", "Conditions, scripts, and dashboards", "Triggers, schedules, and reports"], "c": [0], "note": "", "t": "Event Pipelines"}, {"n": 36, "q": "In Platform Analytics, how is a user's overall risk score calculated?", "o": ["By the single most serious alert they've triggered", "By how many systems they're allowed to access", "By combining their individual alerts", "By how many failed logins they've had recently"], "c": [2], "note": "", "t": "Platform Analytics"}, {"n": 37, "q": "Why would a security team add Identity Threat Protection (ITP)?", "o": ["To respond to a threat automatically the instant it appears", "To give auditors an authoritative record of who did what", "To shrink the blast radius by cutting an identity's unused access", "To catch an attacker abusing a valid account that tools trust"], "c": [3], "note": "", "t": "ITP"}, {"n": 38, "q": "Which view lists all the actions taken on one specific secret?", "o": ["That secret's own audit log", "The Secret Template Distribution report", "The Security Hardening Report", "The User Audit Report"], "c": [0], "note": "", "t": "Auditing & Reports"}, {"n": 39, "q": "On what basis does Privilege Control for Cloud Entitlements (PCCE) suggest reducing an identity's cloud permissions?", "o": ["The permissions held by similar identities", "The permissions currently assigned to it", "The groups it belongs to", "What it has actually used recently"], "c": [3], "note": "", "t": "PCCE"}, {"n": 40, "q": "Across what does Privilege Control for Cloud Entitlements (PCCE) reduce access risk?", "o": ["The network traffic flowing between cloud services", "The IaaS, SaaS, and IAM systems identities use", "The data stored inside cloud databases", "The endpoint devices that connect to cloud apps"], "c": [1], "note": "", "t": "PCCE"}, {"n": 41, "q": "What does Platform Analytics analyze to build each user's baseline?", "o": ["The contents of the secrets in the vault", "Endpoint antivirus scan results", "Audit logs of logins and secret usage", "Network packet captures from the firewall"], "c": [2], "note": "", "t": "Platform Analytics"}, {"n": 42, "q": "Who typically sets up an event subscription?", "o": ["Only a Platform administrator, centrally", "A team lead, for everyone on their team", "Any user, for the things they want to track", "The owner of each secret, for their secrets"], "c": [2], "note": "", "t": "Event Subscriptions"}, {"n": 43, "q": "Identity Threat Protection (ITP) can map the paths an attacker might take through linked accounts to reach sensitive identities.", "o": ["True", "False"], "c": [0], "note": "", "t": "ITP"}, {"n": 44, "q": "Which of these can Platform Analytics flag? (Select TWO.)", "o": ["A server that is missing an operating-system patch", "A login from an unusual location or device", "A brute-force or MFA-bombing sign-in attempt", "A secret whose password has expired"], "c": [1, 2], "note": "", "t": "Platform Analytics"}, {"n": 45, "q": "Which of the following can an event pipeline target? (Select TWO.)", "o": ["Secret policies", "Individual secret templates", "Folders of secrets", "User groups"], "c": [2, 3], "note": "Not sure - verify", "t": "Event Pipelines"}, {"n": 46, "q": "Which of the following are auditable events in the Platform? (Select TWO.)", "o": ["Viewing a secret", "The total number of secrets in the vault", "A scheduled backup job completing", "Changing a configuration setting"], "c": [0, 3], "note": "", "t": "Auditing & Reports"}, {"n": 47, "q": "What does Identity Threat Protection (ITP) analytics detect across your identities? (Select TWO.)", "o": ["Account misconfigurations", "Unusual (anomalous) behavior", "Unpatched operating-system vulnerabilities", "Expired TLS certificates"], "c": [0, 1], "note": "", "t": "ITP"}, {"n": 48, "q": "Which of the following are true about Platform auditing and reports? (Select TWO.)", "o": ["The audit trail can be edited to correct mistakes", "The audit trail is limited to the last 30 days", "It ships with a set of standard, prebuilt reports", "The audit trail helps meet regulatory and compliance requirements"], "c": [2, 3], "note": "", "t": "Auditing & Reports"}, {"n": 49, "q": "How does Identity Threat Protection (ITP) watch for identity threats?", "o": ["Whenever an identity's permissions change", "When you run a check or report on demand", "Continuously, in real time", "On a fixed schedule, such as a nightly scan"], "c": [2], "note": "", "t": "ITP"}, {"n": 50, "q": "Besides the inbox, which are built-in channels for event-subscription notifications? (Select TWO.)", "o": ["Slack", "Email", "Microsoft Teams", "SMS text message"], "c": [0, 1], "note": "Best guess - verify", "t": "Event Subscriptions"}]}, {"key": "control", "title": "Control", "short": "Control", "range": "Q1–25", "data": [{"n": 1, "q": "Which of the following are launcher types in Secret Server? (Select TWO.)", "o": ["SSH / PuTTY", "RDP (Remote Desktop)", "VPN launcher", "Telnet launcher"], "c": [0, 1], "note": "", "t": "Launchers"}, {"n": 2, "q": "Which of the following are true of Privileged Remote Access (PRA)? (Select TWO.)", "o": ["It injects vaulted credentials into the session without exposing them to the user", "It works only with Secret Server Cloud, not on-premises Secret Server", "It gives browser-based remote access to targets without a VPN", "It requires installing a PRA agent on each target"], "c": [0, 2], "note": "", "t": "PRA"}, {"n": 3, "q": "Which protocols can Privileged Remote Access (PRA) use to reach remote machines? (Select TWO.)", "o": ["SSH", "IPsec", "RDP", "Telnet"], "c": [0, 2], "note": "", "t": "PRA"}, {"n": 4, "q": "Which are true of the systems that Privilege Control for Servers (PCS) manages? (Select TWO.)", "o": ["It can join Unix and Linux systems to Active Directory", "It stores and rotates each server's local admin password in the vault", "It scans servers for software vulnerabilities", "It can manage Windows, Linux, and Unix hosts"], "c": [0, 3], "note": "", "t": "PCS"}, {"n": 5, "q": "Which of the following are true of a Secret Server launcher? (Select TWO.)", "o": ["It requires an agent to be installed on the target server", "The session it opens can be recorded for auditing", "It opens a session with the stored credentials so the user doesn't type them", "It elevates the user to administrator on the target after login"], "c": [1, 2], "note": "", "t": "Launchers"}, {"n": 6, "q": "Privileged Remote Access requires a VPN to reach datacenter resources.", "o": ["True", "False"], "c": [1], "note": "", "t": "PRA"}, {"n": 7, "q": "Advanced session recording always requires an agent (ASRA) installed on the target server.", "o": ["True", "False"], "c": [1], "note": "", "t": "Session Recording"}, {"n": 8, "q": "In Privilege Control for Servers (PCS), what does the Delinea Engine do?", "o": ["It connects the Platform to your managed hosts", "It records each privileged session", "It syncs Active Directory to the Platform", "It stores each server's passwords"], "c": [0], "note": "", "t": "PCS"}, {"n": 9, "q": "Which of the following are true of Privilege Control for Servers (PCS)? (Select TWO.)", "o": ["It grants elevated rights only for as long as a task needs them", "It stores each server's local password in the vault", "It can limit which commands a user may run once elevated", "It requires checking a credential out of the vault before elevating"], "c": [0, 2], "note": "", "t": "PCS"}, {"n": 10, "q": "Connection Manager can connect to systems that are not managed by Secret Server.", "o": ["True", "False"], "c": [0], "note": "", "t": "Connection Manager"}, {"n": 11, "q": "What does advanced session recording add beyond the basic video? (Select TWO.)", "o": ["A searchable transcript of the on-screen text", "The names of the files the user opened", "A log of the processes that ran", "Recorded keystrokes"], "c": [2, 3], "note": "", "t": "Session Recording"}, {"n": 12, "q": "Beyond RDP and SSH terminal sessions, what else can Privileged Remote Access (PRA) do? (Select TWO.)", "o": ["Launch private web applications", "Elevate the user's privileges on the target", "Change the target account's password on a schedule", "Transfer files to and from the target"], "c": [0, 3], "note": "", "t": "PRA"}, {"n": 13, "q": "Which of the following are true of Connection Manager? (Select TWO.)", "o": ["It injects Secret Server credentials into sessions automatically", "It is a desktop application for Windows and Mac", "It runs entirely in the web browser", "It requires an agent installed on each target"], "c": [0, 1], "note": "", "t": "Connection Manager"}, {"n": 14, "q": "When access is granted through an approval workflow, how long does it usually last?", "o": ["Permanently, until an administrator revokes it", "Until the user next signs out", "For a limited, defined window", "Until the next scheduled password rotation"], "c": [2], "note": "", "t": "Access Workflows"}, {"n": 15, "q": "Which capability does a company give up if it skips session recording?", "o": ["Proving exactly what a user did during a session", "Stopping a risky action while the session is in progress", "Seeing who was granted access to a system, and who approved it", "Knowing which commands were blocked by policy during a session"], "c": [0], "note": "", "t": "Session Recording"}, {"n": 16, "q": "How can session recording be turned on? (Select TWO.)", "o": ["Within a secret template", "Within a secret policy", "Individually on a secret", "In the audit-log settings"], "c": [1, 2], "note": "", "t": "Session Recording"}, {"n": 17, "q": "Connection Manager closes a session as soon as its credential is no longer valid. What risk does that prevent?", "o": ["Losing the audit record of what happened in that session", "The user getting to see and use the target's password directly", "A user keeping privileged access that should already be cut off", "The same credential being reused later on another system"], "c": [2], "note": "", "t": "Connection Manager"}, {"n": 18, "q": "Which statements correctly distinguish Check-Out from an Access Request? (Select TWO.)", "o": ["An Access Request needs an approver's sign-off before access", "An Access Request locks the secret to one user until check-in", "Check-Out sends the request to an approval group first", "Check-Out reserves the secret for one user for a set time"], "c": [0, 3], "note": "", "t": "Access Workflows"}, {"n": 19, "q": "Which of the following are true of Delinea Credential Manager? (Select TWO.)", "o": ["It supports request-access and secret-checkout workflows", "It is a browser extension that auto-fills logins from vault secrets", "It scores each password's strength as you type", "It fills logins even when disconnected from the vault"], "c": [0, 1], "note": "", "t": "Credential Manager"}, {"n": 20, "q": "Why would a team require approval before a user can reach a sensitive secret?", "o": ["So there's a full record of what the user did with the access", "So access exists only when justified, and only for as long as needed", "So the password is changed to a new one after each use", "So the secret stays protected from theft while it sits in the vault"], "c": [1], "note": "", "t": "Access Workflows"}, {"n": 21, "q": "When a user launches a Privileged Remote Access (PRA) session, what happens first?", "o": ["The client first opens a persistent VPN tunnel into the datacenter network", "The user authenticates to the Platform, which brokers the connection to the target", "A privilege-elevation agent is installed on the target server before connecting", "The target server initiates an outbound connection directly to the user's browser"], "c": [1], "note": "", "t": "PRA"}, {"n": 22, "q": "The Credential Manager extension can be installed from a compatible browser store.", "o": ["True", "False"], "c": [0], "note": "", "t": "Credential Manager"}, {"n": 23, "q": "Why is Credential Manager a good fit for non-technical business users?", "o": ["They can run privileged server sessions from one desktop app", "They can reach remote systems from the browser without a VPN", "Their passwords are automatically rotated after every use", "They get vault-backed logins in the browser, nothing new to learn"], "c": [3], "note": "", "t": "Credential Manager"}, {"n": 24, "q": "A team stops requiring a ticket for privileged access requests. What do they give up?", "o": ["The time limit that ends access once the task is finished", "The recording of what the user did during the session", "The tie between each access and an approved business reason", "The safeguard that keeps the password out of the user's hands"], "c": [2], "note": "", "t": "Access Workflows"}, {"n": 25, "q": "What is the protocol handler?", "o": ["A background service on the Secret Server web node", "A helper that installs RDP and SSH clients on the target", "A browser plug-in that launches sessions from the web vault", "An app on the user's machine that runs the launcher"], "c": [3], "note": "", "t": "Launchers"}]}];
+let DATA = [], KEY = "", EX = null;
+const L = "ABCD";
+
+// storage helpers (safe if storage is blocked)
+function load(k, d){ try{ const v = localStorage.getItem(KEY+"_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(KEY+"_"+k, JSON.stringify(v)); }catch(e){} }
+let memAll = {}, mem = {};  // fallback when storage is unavailable
+function lastPos(){ return load("lastpos", mem.lastpos || {}); }
+
+const $ = id => document.getElementById(id);
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+// Build one attempt: shuffle options so the correct letter(s) differ from last attempt
+function buildAttempt(){
+  const prev = lastPos(), next = {};
+  const qs = DATA.map(d => {
+    const before = prev[d.n] ? prev[d.n].join(",") : null;
+    let perm, correct, tries = 0;
+    do {
+      perm = shuffle(d.o.map((_,i)=>i));
+      correct = perm.map((orig,disp)=> d.c.includes(orig) ? disp : -1).filter(x=>x>=0).sort();
+      tries++;
+    } while (before !== null && correct.join(",") === before && tries < 200);
+    next[d.n] = correct;
+    return { n:d.n, q:d.q, t:d.t, note:d.note, opts: perm.map(i=>d.o[i]), correct, multi: d.c.length>1 };
+  });
+  mem.lastpos = next; save("lastpos", next);
+  return $("optShuffleQ").checked ? shuffle(qs) : qs;
+}
+
+let S = null;
+
+function openExam(ex){
+  EX = ex; DATA = ex.data; KEY = "dpg_" + ex.key;
+  mem = memAll[ex.key] = memAll[ex.key] || {};
+  $("sTitle").textContent = ex.title;
+  renderStart();
+}
+function renderHome(){
+  const box = $("examList"); box.innerHTML = "";
+  EXAMS.forEach(ex => {
+    let hist = []; try{ hist = JSON.parse(localStorage.getItem("dpg_"+ex.key+"_hist")||"[]"); }catch(e){ hist = (memAll[ex.key]||{}).hist || []; }
+    const b = document.createElement("button");
+    b.className = "opt"; b.style.padding = "16px";
+    b.innerHTML = `<span class="l">${ex.short[0]}</span><span style="flex:1"><b></b><br><span class="muted" style="font-size:.9rem"></span></span><span class="muted" style="font-size:.9rem;white-space:nowrap"></span>`;
+    b.querySelector("b").textContent = ex.title;
+    b.querySelectorAll(".muted")[0].textContent = `${ex.data.length} questions · ${ex.range}`;
+    b.querySelectorAll(".muted")[1].textContent = hist.length ? `Best ${Math.max(...hist.map(h=>h.pct))}% · ${hist.length} tries` : "Not taken";
+    b.onclick = () => openExam(ex);
+    box.appendChild(b);
+  });
+  show("home");
+}
+function renderStart(){
+  const hist = load("hist", mem.hist || []);
+  $("sCount").textContent = DATA.length;
+  $("sAttempts").textContent = hist.length;
+  $("sBest").textContent = hist.length ? Math.max(...hist.map(h=>h.pct))+"% / "+hist[hist.length-1].pct+"%" : "–";
+  show("start");
+}
+function show(id){ ["home","start","quiz","result"].forEach(x=>$(x).classList.toggle("hidden", x!==id)); window.scrollTo(0,0); }
+
+function startExam(){
+  S = { qs: buildAttempt(), i:0, picks:[], answers:[], checked:false, instant: $("optInstant").checked };
+  show("quiz"); renderQ();
+}
+
+function renderQ(){
+  const q = S.qs[S.i];
+  S.picks = []; S.checked = false;
+  $("qPos").textContent = `Question ${S.i+1} of ${S.qs.length}`;
+  const right = S.answers.filter(a=>a.ok).length;
+  $("qScore").textContent = S.instant ? `Score: ${right}/${S.answers.length}` : "";
+  $("qBar").style.width = (S.i/S.qs.length*100)+"%";
+  $("qTopic").textContent = q.t;
+  $("qNote").classList.toggle("hidden", !q.note);
+  $("qNote").textContent = q.note ? "Answer key: "+q.note.toLowerCase() : "";
+  $("qText").textContent = q.q;
+  $("qHint").textContent = q.multi ? `Select ${q.correct.length}.` : "Select one.";
+  $("qFb").innerHTML = "";
+  const box = $("qOpts"); box.innerHTML = "";
+  q.opts.forEach((o,i)=>{
+    const b = document.createElement("button");
+    b.className = "opt"; b.dataset.i = i;
+    b.innerHTML = `<span class="l">${L[i]}</span><span></span>`;
+    b.lastChild.textContent = o;
+    b.onclick = () => pick(i);
+    box.appendChild(b);
+  });
+  $("btnNext").textContent = "Submit"; $("btnNext").disabled = true;
+}
+
+function pick(i){
+  if (S.checked) return;
+  const q = S.qs[S.i];
+  if (q.multi){
+    if (S.picks.includes(i)) S.picks = S.picks.filter(x=>x!==i);
+    else if (S.picks.length < q.correct.length) S.picks.push(i);
+    else { S.picks.shift(); S.picks.push(i); }
+  } else S.picks = [i];
+  [...$("qOpts").children].forEach((b,j)=>b.classList.toggle("sel", S.picks.includes(j)));
+  $("btnNext").disabled = S.picks.length !== q.correct.length;
+  if (!q.multi && S.instant) submit();
+}
+
+function submit(){
+  const q = S.qs[S.i];
+  const mine = S.picks.slice().sort();
+  const ok = mine.join(",") === q.correct.join(",");
+  S.answers.push({ q, mine, ok });
+  S.checked = true;
+  if (S.instant){
+    [...$("qOpts").children].forEach((b,j)=>{
+      b.disabled = true; b.classList.remove("sel");
+      if (q.correct.includes(j)) b.classList.add("ok");
+      else if (mine.includes(j)) b.classList.add("bad");
+    });
+    const ans = q.correct.map(j=>L[j]).join(", ");
+    $("qFb").innerHTML = ok
+      ? `<div class="fb ok">Correct — ${ans}</div>`
+      : `<div class="fb bad">Incorrect — correct answer: ${ans}<small></small></div>`;
+    if (!ok) $("qFb").querySelector("small").textContent = q.correct.map(j=>L[j]+". "+q.opts[j]).join("  •  ");
+    $("qScore").textContent = `Score: ${S.answers.filter(a=>a.ok).length}/${S.answers.length}`;
+    $("btnNext").textContent = S.i === S.qs.length-1 ? "See result" : "Next";
+    $("btnNext").disabled = false;
+  } else next();
+}
+
+function next(){
+  if (S.i < S.qs.length-1){ S.i++; renderQ(); } else finish();
+}
+
+function finish(){
+  const total = S.qs.length, right = S.answers.filter(a=>a.ok).length;
+  const pct = Math.round(right/total*100), pass = pct >= 70;
+  const hist = load("hist", mem.hist || []);
+  hist.push({ pct, right, total, at: Date.now() }); mem.hist = hist; save("hist", hist);
+
+  $("rPct").textContent = pct+"%";
+  $("rPct").className = "big "+(pass?"pass":"fail");
+  $("rVerdict").textContent = pass ? "PASS" : "FAIL — 70% needed";
+  $("rVerdict").className = pass ? "pass" : "fail";
+  $("rDetail").textContent = `${right} of ${total} correct · ${S.answers.length < total ? (total-S.answers.length)+" unanswered · " : ""}attempt ${hist.length}`;
+
+  const tp = {};
+  S.qs.forEach((q,i)=>{ tp[q.t] = tp[q.t] || {r:0,n:0}; tp[q.t].n++; if (S.answers[i] && S.answers[i].ok) tp[q.t].r++; });
+  const rows = Object.entries(tp).sort((a,b)=>a[1].r/a[1].n - b[1].r/b[1].n);
+  $("rTopics").innerHTML = "<tr><th>Topic</th><th></th><th class='num'>Score</th></tr>" + rows.map(([t,v])=>{
+    const p = Math.round(v.r/v.n*100), c = p>=70 ? "var(--ok)" : "var(--bad)";
+    return `<tr><td>${t}</td><td style="width:40%"><div class="minibar"><i style="width:${p}%;background:${c}"></i></div></td><td class="num">${v.r}/${v.n}</td></tr>`;
+  }).join("");
+
+  const missed = S.qs.map((q,i)=>({q, a:S.answers[i]})).filter(x=>!x.a || !x.a.ok);
+  $("rMissH").textContent = missed.length ? `Missed questions (${missed.length})` : "No missed questions";
+  const box = $("rMiss"); box.innerHTML = "";
+  missed.forEach(({q,a})=>{
+    const d = document.createElement("div"); d.className = "miss";
+    const add = (cls, txt) => { const e = document.createElement("div"); if (cls) e.className = cls; e.textContent = txt; d.appendChild(e); };
+    const h = document.createElement("div"); h.className = "q"; h.textContent = q.q; d.appendChild(h);
+    add("yours", "Your answer: " + (a && a.mine.length ? a.mine.map(j=>L[j]+". "+q.opts[j]).join("  •  ") : "not answered"));
+    add("right", "Correct: " + q.correct.map(j=>L[j]+". "+q.opts[j]).join("  •  "));
+    if (q.note) add("muted", "Answer key: " + q.note.toLowerCase());
+    box.appendChild(d);
+  });
+  show("result");
+}
+
+$("btnStart").onclick = startExam;
+$("btnRetake").onclick = startExam;
+$("btnHome").onclick = renderStart;
+$("btnQuit").onclick = () => { if (confirmQuit()) finish(); };
+$("btnBack").onclick = renderHome;
+$("btnAll").onclick = renderHome;
+$("btnReset").onclick = () => { mem = memAll[EX.key] = {}; try{ localStorage.removeItem(KEY+"_hist"); localStorage.removeItem(KEY+"_lastpos"); }catch(e){} renderStart(); };
+$("btnNext").onclick = () => { if (!S.checked) submit(); else next(); };
+
+document.addEventListener("keydown", e => {
+  if ($("quiz").classList.contains("hidden")) return;
+  const k = e.key.toUpperCase();
+  let idx = L.indexOf(k); if (idx < 0 && "1234".includes(k)) idx = +k-1;
+  const n = S.qs[S.i].opts.length;
+  if (idx >= 0 && idx < n && k.length === 1) { pick(idx); return; }
+  if (e.key === "Enter" && !$("btnNext").disabled) $("btnNext").click();
+});
+
+function confirmQuit(){ return !!S; }
+renderHome();
+</script>
+</body>
+</html>
